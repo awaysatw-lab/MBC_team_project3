@@ -1,0 +1,96 @@
+/* 2. 방 선택 화면 (카드) */
+
+/* ---------- 2. 방 선택 ---------- */
+#scr-select { flex-direction: column; padding: 24px 40px 32px; }
+.topbar { display: flex; align-items: center; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--line-2); }
+.topbar .logo { font-size: 22px; font-weight: 900; letter-spacing: .24em; color: var(--gold-2); margin-right: auto; }
+.chip { display: flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 99px; background: rgba(0,0,0,.35);
+  border: 1px solid var(--line-2); font-size: 14px; white-space: nowrap; color: #d9ccb0; transition: border-color .2s, color .2s, background .2s; }
+.chip-btn:hover { border-color: var(--gold); color: var(--gold-2); background: rgba(201,164,92,.08); }
+.sel-head { text-align: center; margin: 30px 0 28px; }
+/* 제목 양옆 금빛 가는 줄 + 마름모 */
+.sel-head h2 { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 0; font-size: clamp(26px, 3vw, 38px); font-weight: 700;
+  color: var(--gold-2); letter-spacing: .08em; text-shadow: 0 0 30px rgba(201,164,92,.25); }
+.sel-head h2::before, .sel-head h2::after { content: ''; flex: 0 1 120px; height: 7px;
+  background: radial-gradient(circle, var(--gold) 0 2.5px, transparent 3px) right / 7px 7px no-repeat, linear-gradient(90deg, transparent, var(--gold)) left center / calc(100% - 12px) 1px no-repeat; }
+.sel-head h2::after { transform: scaleX(-1); }
+.sel-head p { margin: 12px 0 0; color: var(--mute); font-size: 14.5px; letter-spacing: .02em; }
+.sel-head kbd, .kbd { display: inline-block; min-width: 24px; padding: 2px 7px 0; border: 1px solid var(--line); border-bottom-width: 3px;   /* 아래 테두리가 두꺼운 만큼 위 여백을 더 줘 숫자가 칸 가운데에 옴 */
+  border-radius: 6px; background: rgba(0,0,0,.35); font: 700 13px/1.5 ui-monospace, monospace; color: var(--gold-2); }
+.cards { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; max-width: 1400px; width: 100%; margin: 0 auto; min-height: 0; }
+/* 글래스모피즘: 반투명 유리판 + 뒤 배경 흐림 + 위쪽 빛 테두리. 그림 칸(.art)은 그대로, 글 칸이 유리로 보임 */
+.card { position: relative; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,240,215,.16);
+  background: linear-gradient(160deg, rgba(255,245,225,.14), rgba(255,245,225,.05) 45%, rgba(20,14,10,.25));
+  -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%);   /* 16px 이면 작은 불씨가 다 퍼져 사라짐 */
+  text-align: left; padding: 0; min-height: 0; flex: 1; min-width: 0;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,250,235,.22), inset 0 0 0 1px rgba(255,255,255,.03);
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
+/* 카드 한 칸 = 카드 단추 + (있으면) [?] 단추. 떠오르는 등장·올렸을 때 들림은 칸 단위라 [?] 도 함께 움직임 */
+/* 등장: 카드가 뒷면(금빛 무늬)에서 앞면으로 뒤집힘. 90도를 지나는 순간(애니메이션 정확히 50%)에 뒷면을 끄고 앞면을 켬
+   (3D 앞뒷면[preserve-3d] 대신 이렇게 하면 카드 유리 backdrop-filter 를 건드리지 않음). 화면이 다시 보일 때(display)마다 처음부터 */
+.cardbox { position: relative; display: flex; min-height: 0; animation: cardFlip 2s linear var(--d, 0s) backwards; transition: transform .35s var(--ease); }
+.cardbox > * { animation: cardFace 2s linear var(--d, 0s) backwards; }
+/* 뒷면: 유리판 (반투명 + 뒤 흐림 + 빛 테두리·사선 반사광), 가운데 금빛 원 문양만 살짝 */
+.cardbox::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 16px; pointer-events: none; opacity: 0;
+  border: 1px solid rgba(255,240,215,.28);
+  -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255,250,235,.35), inset 0 0 0 9px rgba(255,245,225,.03), inset 0 0 0 10px rgba(255,240,215,.14), 0 18px 40px rgba(0,0,0,.35);
+  background: radial-gradient(circle at 50% 50%, rgba(232,196,120,.28) 0 6%, transparent 6.5%),
+              radial-gradient(circle at 50% 50%, transparent 0 12.5%, rgba(232,196,120,.35) 13% 13.4%, transparent 14%),
+              linear-gradient(115deg, transparent 30%, rgba(255,250,235,.14) 42%, transparent 52%),
+              linear-gradient(160deg, rgba(255,245,225,.16), rgba(255,245,225,.05) 50%, rgba(20,14,10,.18));
+  animation: cardBack 2s linear var(--d, 0s) backwards; }
+.cardbox:nth-child(2) { --d: .5s; } .cardbox:nth-child(3) { --d: 1s; } .cardbox:nth-child(4) { --d: 1.5s; }
+@keyframes cardFlip {
+  0% { opacity: 0; transform: perspective(1100px) translateY(26px) rotateY(180deg); animation-timing-function: ease-in; }
+  12% { opacity: 1; }
+  50% { transform: perspective(1100px) translateY(10px) rotateY(90deg); animation-timing-function: cubic-bezier(.2,.8,.3,1.15); }   /* 끝에 살짝 넘쳤다 돌아옴 */
+  100% { opacity: 1; transform: perspective(1100px) translateY(0) rotateY(0deg); } }
+@keyframes cardBack { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cardFace { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cardbox, .cardbox > *, .cardbox::before { animation: none; } }
+/* --rx/--ry/--mx/--my 는 Select.jsx 가 마우스 자리로 칸(.cardbox)에 넣음. 기울기도 칸 단위라 [?] 가 카드와 한 몸으로 기욺 */
+.cardbox:hover, .cardbox:has(.card:focus-visible) { transform: perspective(900px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.cardbox:hover { transition: transform .15s ease-out; }
+.cardbox:hover .card, .card:focus-visible { border-color: var(--c); outline: none; box-shadow: 0 28px 60px rgba(0,0,0,.65), 0 0 0 1px var(--glow), 0 0 48px var(--glow), inset 0 1px 0 rgba(255,250,235,.28); }
+.card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,240,205,.13), transparent 50%); }
+.cardbox:hover .card::after { opacity: 1; }
+/* 그림 칸: 네 카드 모두 같은 높이 (글 길이와 상관없이). 화면이 낮으면 줄어듦. 남는 자리는 글 칸(.info)이 채움 */
+.card .art { position: relative; flex: none; height: clamp(150px, calc(100vh - 560px), 380px); display: grid; place-items: center; font-size: 84px;
+  background: var(--art); overflow: hidden;
+  /* 아래 경계 페더: 그림 자체를 아래로 갈수록 투명하게 → 카드 바탕에 부드럽게 녹아듦 (여러 단으로 끊어 곡선처럼) */
+  -webkit-mask: linear-gradient(180deg, #000 0 52%, rgba(0,0,0,.88) 62%, rgba(0,0,0,.6) 74%, rgba(0,0,0,.3) 85%, rgba(0,0,0,.1) 94%, transparent);
+  mask: linear-gradient(180deg, #000 0 52%, rgba(0,0,0,.88) 62%, rgba(0,0,0,.6) 74%, rgba(0,0,0,.3) 85%, rgba(0,0,0,.1) 94%, transparent); }
+/* 위쪽만 살짝 어둡게 (번호·[?] 가 잘 보이게) */
+.card .art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%); }
+.card .art .deco { position: absolute; font-size: 30px; opacity: .5; }
+.card .num { position: absolute; z-index: 1; top: 14px; left: 16px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px;
+  background: rgba(10,7,6,.6); border: 1px solid var(--c); box-shadow: inset 0 0 0 3px rgba(0,0,0,.35), 0 0 18px var(--glow); color: #fff;
+  font: 700 25px/1 "Noto Serif KR", Georgia, serif; backdrop-filter: blur(4px);
+  font-variant-numeric: lining-nums; }   /* Georgia 기본 숫자는 3·4 가 아래로 처지는 옛 모양 → 높이가 고른 숫자로 해서 상자 가운데에 */
+.card .type { position: absolute; z-index: 1; top: 18px; right: 16px; padding: 4px 11px; border-radius: 99px; background: rgba(0,0,0,.55);
+  border: 1px solid currentColor; font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+/* 방 안내 [?] (2D/3D 표시 자리): 올리면 방 색으로 차오르며 커지고 빛남 */
+.cardbox .help { position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--c); background: rgba(0,0,0,.6); color: var(--c); font: 700 17px/1 "Noto Serif KR", Georgia, serif; cursor: help;
+  transition: transform .35s var(--ease), background .2s, color .2s, box-shadow .2s; }
+.cardbox .help:hover, .cardbox .help:focus-visible { transform: scale(1.12) rotate(-8deg); background: var(--c); color: #111; outline: none;
+  box-shadow: 0 0 0 4px var(--glow), 0 0 22px var(--c); }
+/* 글 칸: 글은 입장 단추 바로 위에 모이고, 남는 자리는 그림과 글 사이로 (네 카드 단추 높이가 맞음) */
+.card .info { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px 20px 20px; }
+.card h3 { margin: 0 0 4px; font-family: "Noto Serif KR", Georgia, serif; font-size: 20px; font-weight: 700; letter-spacing: .02em; color: #f3e9d2; }
+.card .owner { color: var(--mute); font-size: 13px; letter-spacing: .04em; }
+.card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.tag { padding: 3px 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: #cfc2a6; }
+.card .best { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 13px; color: var(--mute); }
+.card .best b { color: var(--gold-2); }
+/* 입장 단추: 평소엔 방 색 테두리만, 카드에 올리면 방 색으로 차오름 */
+.card .go { margin-top: 14px; padding: 11px; text-align: center; border-radius: 9px; border: 1px solid var(--c);
+  background: linear-gradient(180deg, var(--glow), transparent 160%); color: var(--ink); font-weight: 700; font-size: 14.5px; letter-spacing: .06em;
+  transition: background .3s, color .3s, box-shadow .3s; }
+.cardbox:hover .go, .card:focus-visible .go { background: var(--c); color: #111; box-shadow: 0 8px 24px var(--glow); }
+
+/* 소개 문구는 늘 두 줄 자리 (한 줄이면 아래를 비우고, 더 길면 두 줄에서 말줄임) → 네 카드의 제목 높이가 맞음 */
+.card .tease { margin-top: 8px; font-family: "Noto Serif KR", Georgia, serif; font-size: 13px; line-height: 1.55; color: #c8b993; word-break: keep-all;
+  min-height: 3.1em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }

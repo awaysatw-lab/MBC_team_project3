@@ -1,0 +1,130 @@
+# ESCAPE — 팀 방탈출 프로젝트
+
+## 실행
+서버는 FastAPI(Python), 로비 화면은 React 예요.
+
+**1. 처음 한 번만** (Python 3.12, Node, MySQL 이 설치된 컴퓨터)
+```powershell
+py -3.12 -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+npm --prefix frontend install
+```
+`.env.example` 을 복사해 `.env` 를 만들고 본인 MySQL 정보를 적기. DB 표는 `backend/schema.sql` 을 MySQL 에서 실행해 만듦.
+
+**2. 화면 묶기** (처음 한 번, 그리고 `frontend/` 를 고치거나 pull 로 바뀌었을 때마다)
+```powershell
+npm --prefix frontend run build
+```
+
+**3. 서버 켜기**
+```powershell
+backend/.venv/Scripts/python -m backend.main
+```
+→ 브라우저에서 http://localhost:3000 (API 설명서는 http://localhost:3000/docs). 다른 포트로 켜려면 뒤에 `--port=5174`
+로그인·채팅을 메모리에 두므로 서버는 한 개만 띄우기.
+
+**화면을 고칠 때**: 서버를 `--port=5174` 로 켜 둔 채 `npm --prefix frontend run dev` → http://localhost:5173 (저장하면 바로 바뀜)
+
+**점검**: `backend/.venv/Scripts/python -m backend.test_backend` (AI·DB 를 부르지 않음), `npm --prefix frontend test` (점수·별점·기록)
+
+## 폴더 구조
+```
+backend/                  서버 (Python FastAPI)
+  main.py                 시작점, 로비 화면과 lobby/ 파일 제공
+  config.py, db.py        설정값(.env), MySQL 연결
+  auth.py, saves.py       로그인 / 중간 저장
+  chat.py                 실시간 채팅
+  zero_ai.py              1번 방 AI
+  jhohno_ai.py            2번 방 AI (가족 대화, 퀴즈)
+  yeonhwa_ai.py           3번 방 AI (claude_ai.py 대사, voice.py 목소리)
+  *_prompts.py            AI 에게 주는 지시문
+  schema.sql              DB 표 정의
+  test_backend.py         점검
+
+frontend/                 로비 화면 (React + Vite)
+  index.html              lobby/ 의 CSS·JS 를 불러오는 순서 (순서가 중요. 방 파일을 추가하면 여기 적기)
+  src/main.jsx, App.jsx   시작점, 화면·모달 틀
+  src/store.js            화면 상태
+  src/flow.js             로그인, 방 입장, 시간, 탈출·실패 처리
+  src/records.js          점수, 별점, 랭킹 계산 (records.test.js 점검)
+  src/screens/            Intro(로그인 앞 영상), Auth, Settings, Select, Game, Result, Rank, Chat
+
+lobby/                    ── 방 게임과, 로비가 함께 쓰는 스타일·소리·영상 ──
+  css/
+    base.css              색 변수, 리셋, 배경
+    intro.css             0. 로그인 앞 인트로 영상 (video/escape-intro.mp4)
+    auth.css              1. 로그인 / 회원가입 / 설정
+    select.css            2. 방 선택 카드
+    enter-fx.css          3. 입장 연출 공통 (캡션, 철창/탈출)
+    game.css              4. 게임 화면
+    result.css            5. 결과 / 랭킹
+    modal.css             모달 창
+    film.css              🎬 스토리 영상 (CSS 3D)
+    chat.css              💬 채팅 패널
+    responsive.css        작은 화면 대응
+  js/
+    core/rooms.js         방 목록 + defineRoom() (각 방이 스스로 등록)
+    core/utils.js         $, wait 등 공통 함수
+    core/sound.js         효과음 (WebAudio)
+    core/background.js    배경 불씨 효과
+    effects/enter-fx.js   입장 연출 공통 (파티클, 철창 갇힘)
+    film/engine.js        🎬 영상 엔진 (카메라, 자막, 전환, 배경음)
+    film/materials.js     🎬 여러 방이 같이 쓰는 재질 (나무 벽/바닥)
+    film/labyrinth.js     실패 엔딩: 끝없는 미궁
+  rooms/                  ★ 방별 폴더 — 팀원은 자기 방 폴더만 수정
+    room1 ~ room4/
+      config.js           방 정보 (제목, 난이도, 색, 게임 주소)
+      story.js            📖 이 방 스토리 영상 (입장 / 클리어 / 실패) + 전용 세트
+      enter.js            이 방 짧은 입장 연출 (간단히 모드)
+      enter.css           위 연출 스타일
+      game/               이 방 방탈출 게임 (직접 만들기)
+      README.md           방 담당자 안내
+
+backup/                   백업 폴더 (날짜별 복사본)
+backup.ps1                백업 스크립트
+```
+
+## 역할 분담 예시
+| 담당 | 파일 |
+|---|---|
+| 팀원 1~4 | `lobby/rooms/roomN/` (내 방 폴더만) |
+| 로비/화면 | `frontend/src/*`, `lobby/css/*` |
+| 영상 엔진 (공통) | `lobby/js/film/*`, `lobby/css/film.css` |
+| 서버/채팅 | `backend/*`, `frontend/src/screens/Chat.jsx` |
+
+## 팀원 게임 연결
+1. 게임을 `lobby/rooms/roomN/game/` 에 넣기
+2. `lobby/rooms/roomN/config.js` 에서 `url: 'rooms/roomN/game/index.html'`
+3. 클리어 시 `window.parent.postMessage({ type: 'escape-clear' }, '*')`
+
+## Git 브랜치 규칙
+저장소: https://github.com/GATE-4-Team/MBC_team_project3
+
+| 브랜치 | 용도 |
+|---|---|
+| `main` | 발표/제출용 완성본. 직접 push 금지 |
+| `develop` | 개발 통합 브랜치. 기능 브랜치를 여기로 합침 |
+| `feature/이름-기능` | 각자 작업 (예: `feature/room1-puzzle`, `feature/chat-emoji`) |
+
+```powershell
+git clone https://github.com/GATE-4-Team/MBC_team_project3.git
+cd MBC_team_project3
+git switch develop
+git switch -c feature/room1-puzzle      # 내 작업 브랜치 만들기
+# ... 작업 ...
+git add .
+git commit -m "room1: 퍼즐 추가"
+git push -u origin feature/room1-puzzle # GitHub에서 develop 으로 Pull Request
+```
+작업 시작 전에는 항상 `git switch develop` → `git pull` 로 최신 코드를 받으세요.
+
+## 백업
+```powershell
+.\backup.ps1 메모
+```
+→ `backup\날짜_시간_메모\` 에 전체 복사본 저장 (`backup/` 은 git에 올라가지 않음 — 각자 PC 보관용)
+
+"스크립트를 실행할 수 없습니다" 오류가 나면:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\backup.ps1 메모
+```

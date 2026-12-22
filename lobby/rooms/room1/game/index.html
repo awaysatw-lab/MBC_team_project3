@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프로토콜 제로-데이 — PROTOCOL ZERO-DAY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="gameApp">
+    <!-- 상단 HUD -->
+    <header id="topHud">
+      <div class="hud-group">
+        <span id="stageBadge" class="hud-pill stage">휴대폰 충전기 찾기</span>
+        <span id="sceneBadge" class="hud-pill scene">1F · 남쪽 출입구</span>
+      </div>
+
+      <div class="hud-group">
+        <span id="policeTimer" class="hud-pill timer">🔍 경과 00:00 | ⚠️ 경계 LV.0/5</span>
+        <span id="equippedBadge" class="hud-pill equipped hidden"></span>
+        <button type="button" id="notesBtn" class="btn-ghost">📋 단서 (<span id="noteCnt">0</span>)</button>
+        <button type="button" id="hintBtn" class="btn-ghost">💡 힌트</button>
+        <button type="button" id="pauseBtn" class="btn-ghost" title="일시정지 (ESC)">⏸️ 일시정지</button>
+      </div>
+    </header>
+
+    <!-- 메인 뷰포트 -->
+    <main id="viewport">
+      <div id="sceneBg" class="scene-bg"></div>
+
+      <!-- UV 손전등 오버레이 -->
+      <div id="uvLayer" class="uv-layer hidden">
+        <div id="uvBg" class="uv-bg"></div>
+        <div id="uvClues" class="uv-clues"></div>
+      </div>
+
+      <!-- 핫스팟 레이어 -->
+      <div id="hotspots" class="hotspots-layer"></div>
+
+      <!-- 잠금 오버레이 -->
+      <div id="doorLockOverlay" class="hidden"></div>
+
+      <!-- 좌우 시점 전환 & 뒤로가기 버튼 -->
+      <button type="button" id="navLeft" class="nav-arrow left" title="이전 시점 (←)">◀</button>
+      <button type="button" id="navRight" class="nav-arrow right" title="다음 시점 (→)">▶</button>
+      <button type="button" id="navBack" class="nav-back hidden">↩ 나가기</button>
+
+      <!-- AI ZERO 구석 플로팅 위젯 & 채팅창 -->
+      <div id="zeroWidget" class="zero-widget hidden">
+        <div id="zeroChatPanel" class="zero-chat-panel hidden">
+          <div class="zero-chat-head" id="zeroChatHead">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="zero-dot" id="zeroStatusDot"></span>
+              <b>🎙️ AI ZERO</b>
+              <span id="zeroModeBadge" class="mono" style="font-size:11px;color:#38bdf8">ONLINE</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button id="zeroCloseBtn" class="zero-close" title="채팅창 접기">✕</button>
+            </div>
+          </div>
+          <div id="zeroEvidenceBar" class="zero-ev-bar"></div>
+          <div id="zeroChatMessages" class="zero-chat-msgs"></div>
+          <div id="zeroQuickChips" class="zero-quick-chips"></div>
+          <form id="zeroChatForm" class="zero-chat-form">
+            <input type="text" id="zeroChatInput" placeholder="제로에게 질문 입력... (예: 탈출, 다락방, 시계)" autocomplete="off" />
+            <button type="submit" class="btn-primary" style="padding:6px 10px">전송</button>
+          </form>
+        </div>
+
+        <button type="button" id="zeroFloatingBtn" class="zero-floating-btn" title="AI ZERO와 대화하기">
+          <span class="zero-avatar">🎙️</span>
+          <span class="zero-label">AI ZERO</span>
+          <span id="zeroUnreadDot" class="zero-unread hidden">!</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- 하단 대사창 + 분리형 인벤토리 독 -->
+    <footer id="bottomDock">
+      <div id="dialogueBox">
+        <span id="speakerName" class="speaker-tag">나</span>
+        <p id="dialogueLine">재윤이가 먼저 비밀번호 누르고 들어가 있으라고 해서 왔는데… 문까지 잠기고 폰 배터리까지 다 나갔네. 충전기부터 찾아보자.</p>
+      </div>
+
+      <div id="inventoryBar">
+        <div class="inv-tabs">
+          <button type="button" id="invTabTools" class="btn-primary">🧰 도구</button>
+          <button type="button" id="invTabEvidence" class="btn-ghost">📁 의문의 단서 (<span id="evBadgeCnt">0/5</span>)</button>
+        </div>
+
+        <div class="inv-slots-wrap">
+          <button type="button" id="invPrevBtn" class="inv-page-btn" title="이전 페이지">◀</button>
+          <div id="invGrid" class="inv-grid"></div>
+          <button type="button" id="invNextBtn" class="inv-page-btn" title="다음 페이지">▶</button>
+        </div>
+
+        <div id="invHoverName" class="inv-hover-name hidden"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 공통 모달 -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title">조사</div>
+        <button type="button" id="modalClose" class="modal-close">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 시스템 일시중지 및 이어서 하기 오버레이 -->
+  <div id="pauseOverlay" class="pause-backdrop hidden">
+    <div class="pause-box">
+      <div class="pause-badge">SYSTEM PAUSED</div>
+      <h2 id="pauseTitle" class="pause-title">게임 일시중지</h2>
+      <p id="pauseSummary" class="pause-summary">진행 상황이 안전하게 자동 저장되었습니다.</p>
+
+      <div class="pause-actions">
+        <button type="button" id="resumeGameBtn" class="btn-primary pause-btn-lg">▶️ 이어서 하기</button>
+        <button type="button" id="toggleSoundBtn" class="btn-ghost pause-btn-lg">🔊 효과음: ON</button>
+        <button type="button" id="restartGameBtn" class="btn-ghost pause-btn-danger">🔄 처음부터 다시 시작</button>
+      </div>
+
+      <div class="pause-foot">단축키: <span class="mono">ESC</span> 일시정지 / 해제 · 진행도는 자동 저장됩니다</div>
+    </div>
+  </div>
+
+  <!-- 1) 순수 데이터 -->
+  <script src="data/items.js"></script>
+  <script src="data/scenes.js"></script>
+
+  <!-- 2) 코어 엔진 & UI -->
+  <script src="core/audio.js"></script>
+  <script src="core/ui_helpers.js"></script>
+  <script src="core/state.js"></script>
+  <script src="core/score.js"></script>
+  <script src="core/zero_ai.js"></script>
+
+  <!-- 3) 층별 퍼즐 & 경찰서 엔딩 -->
+  <script src="puzzles/floor1.js"></script>
+  <script src="puzzles/floor2.js"></script>
+  <script src="puzzles/floorB1.js"></script>
+  <script src="puzzles/interrogation.js"></script>
+
+  <!-- 4) 메인 진입점 -->
+  <script src="core/main.js"></script>
+
+</body>
+</html>
